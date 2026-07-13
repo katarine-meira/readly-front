@@ -30,7 +30,22 @@ export default defineRouter((/* { store, ssrContext } */) => {
     // quasar.conf.js -> build -> vueRouterMode
     // quasar.conf.js -> build -> publicPath
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
-  })
+  });
+
+  Router.beforeEach((to) => {
+    const token = localStorage.getItem('token');
+    const isPublicRoute = to.meta.public;
+
+    if (!isPublicRoute && !token) {
+      return '/login';
+    }
+
+    if ((to.path === '/login' || to.path === '/register') && token) {
+      return '/';
+    }
+
+    return true;
+  });
 
   return Router
 })
