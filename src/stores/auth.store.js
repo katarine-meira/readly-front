@@ -51,6 +51,21 @@ export const useAuthStore = defineStore('auth', {
       return response.data;
     },
 
+    async updateProfile(data) {
+      try {
+        const response = await api.patch('/users/me', data);
+        this.user = response.data;
+        localStorage.setItem('user', JSON.stringify(this.user));
+
+        return response.data;
+      } catch (error) {
+        console.log('Dados enviados:', data)
+        console.log('Erro do backend:', error.response?.data)
+        throw error
+      }
+     
+    },
+
     logout() {
       this.user = null;
       this.token = null;

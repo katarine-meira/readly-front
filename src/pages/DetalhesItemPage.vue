@@ -111,6 +111,16 @@
                   class="rounded-xl text-xs font-semibold transition-all"
                   @click="toggleFavorite"
                 />
+                <q-btn
+                  no-caps
+                  outline
+                  color="grey-4"
+                  text-color="grey-8"
+                  icon="playlist_add"
+                  label="Adicionar à Lista"
+                  class="rounded-xl text-xs font-semibold transition-all"
+                  @click="showListModal = true"
+                />
               </div>
             </div>
 
@@ -255,6 +265,12 @@
         :item-data="item"
         @save="handleReviewSave"
       />
+      <ModalAdicionarLista
+        v-model="showListModal"
+        :media-id="item?.mediaId"
+        :media-kind="item?.kind"
+        :item-title="item?.title"
+      />
     </template>
   </q-page>
 </template>
@@ -265,6 +281,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import api from '../services/api';
 import ModalEscreverAvaliacao from '../components/EscreverAvaliacao.vue';
+import ModalAdicionarLista from '../components/ModalAdicionarLista.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -275,6 +292,7 @@ const item = ref(null);
 const reviews = ref([]);
 const myStatuses = ref([]);
 const showReviewModal = ref(false);
+const showListModal = ref(false);
 const statusLoading = ref(null);
 
 const PLACEHOLDER_IMAGE = 'https://placehold.co/240x360/e5e7eb/6b7280?text=Sem+Capa';

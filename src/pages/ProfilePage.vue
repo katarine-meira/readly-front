@@ -4,14 +4,14 @@
     <div class="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
         <q-avatar size="80px" class="border border-gray-100 shadow-sm shrink-0">
-          <img src="https://cdn.quasar.dev/img/avatar2.jpg" alt="Foto de Perfil" />
+          <img :src="userProfile.avatar" alt="Foto de Perfil" />
         </q-avatar>
 
         <div class="flex-1 min-w-0 space-y-1.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 class="text-xl font-bold text-gray-900 leading-tight">Sarah Johnson</h1>
-              <p class="text-xs text-gray-400 font-medium">@sarah_reads_movies</p>
+          <h1 class="text-xl font-bold text-gray-900 leading-tight">{{ userProfile.name }}</h1>
+              <p class="text-xs text-gray-400 font-medium">{{ userProfile.username }}</p>
             </div>
             <q-btn 
               outline 
@@ -25,7 +25,7 @@
           </div>
           
           <p class="text-sm text-gray-600 max-w-xl leading-relaxed">
-            Apenas uma apaixonada por mundos fantásticos em páginas de papel e telas de cinema. Sempre pronta para debater uma boa reviravolta no enredo! 🍿📚
+            {{ userProfile.bio }}
           </p>
 
           <div class="flex items-center justify-center sm:justify-start gap-4 pt-2 text-xs">
@@ -124,6 +124,7 @@
           v-for="item in shelvedItems" 
           :key="item.id"
           class="flex flex-col group cursor-pointer"
+          @click="goToDetails(item)"
         >
           <div class="w-full aspect-[3/4] bg-gray-50 border border-gray-100 rounded-xl overflow-hidden mb-2 relative shadow-sm">
             <div class="absolute top-1.5 left-1.5 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[8px] font-bold uppercase text-white shadow-xs"
@@ -144,7 +145,7 @@
       </div>
 
       <div v-else class="text-center py-10">
-        <q-icon name="领_inbox" size="40px" class="text-gray-300 mb-2" />
+        <q-icon name="inventory_2" size="40px" class="text-gray-300 mb-2" />
         <p class="text-sm font-semibold text-gray-400">Nenhum item nesta prateleira</p>
       </div>
     </div>
@@ -157,14 +158,24 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import { useQuasar } from 'quasar';
+import { useAuthStore } from '../stores/auth.store';
+import { useMediaUserStore } from '../stores/media-user.store';
+
 import ModalEditarPerfil from '../components/EditarPerfil.vue';
 import ModalSeguidores from '../components/ModalSeguidores.vue';
 import ModalSeguindo from '../components/ModalSeguindo.vue';
 
+const router = useRouter();
+const $q = useQuasar();
+
+const authStore = useAuthStore();
+const mediaUserStore = useMediaUserStore();
+
 const showSeguidoresModal = ref(false);
 const showSeguindoModal = ref(false);
-
 const showEditModal = ref(false);
 
 const activeTab = ref('reading'); // 'want' | 'reading' | 'completed'
@@ -176,63 +187,131 @@ const tabLabels = {
   completed: 'Concluído'
 };
 
-// Exemplo de estado do usuário na página de Perfil
-const userProfile = ref({
-  name: "Sarah Johnson",
-  username: "sarah_reads_movies",
-  bio: "Apenas uma apaixonada por mundos fantásticos em páginas de papel e telas de cinema. Sempre pronta para debater uma boa reviravolta no enredo! 🍿📚",
-  avatar: "https://cdn.quasar.dev/img/avatar2.jpg"
+onMounted(async () => {
+  await authStore.getMe();
+
+  await Promise.all([
+    mediaUserStore.getWantToReadOrWatch(),
+    mediaUserStore.getReadingBooks(),
+    mediaUserStore.getCompletedMedia(),
+  ]);
 });
 
-const atualizarPerfil = (dadosAtualizados) => {
-  userProfile.value = dadosAtualizados;
-  // Aqui você faria a chamada de API correspondente para salvar no banco de dados
+const userProfile = computed(() => {
+  const user = authStore.user || {};
+
+  return {
+    name: user.name || 'Usuário',
+    username: user.username || 'usuário',
+    bio: user.bio || 'Sem bio adicionada ainda.',
+    avatar: user.avatar || 'https://cdn.quasar.dev/img/avatar2.jpg',
+  };
+});
+
+const atualizarPerfil = async (dadosAtualizados) => {
+  try {
+    await authStore.updateProfile(dadosAtualizados);
+
+    showEditModal.value = false;
+
+    $q.notify({
+      type: 'positive',
+      message: 'Perfil atualizado com sucesso!',
+    });
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.response?.data?.error || 'Erro ao atualizar perfil.',
+    });
+  }
 };
 
-// Mock unificado contendo o estado da estante para livros e filmes
-const userShelf = [
-  {
-    id: 1,
-    type: 'book',
-    status: 'reading',
-    title: "The Midnight Library",
-    author: "Matt Haig",
-    image: "https://images-na.ssl-images-amazon.com/images/I/81IzPAn6NfL.jpg"
-  },
-  {
-    id: 2,
-    type: 'movie',
-    status: 'reading',
-    title: "Interstellar",
-    director: "Christopher Nolan",
-    image: "https://image.tmdb.org/t/p/w500/gEU2vYvGBYvSL7Z4BRv367vIe6V.jpg"
-  },
-  {
-    id: 3,
-    type: 'book',
-    status: 'completed',
-    title: "The Silent Patient",
-    author: "Alex Michaelides",
-    image: "https://images-na.ssl-images-amazon.com/images/I/81AAbXyv6nL.jpg"
-  },
-  {
-    id: 4,
-    type: 'movie',
-    status: 'want',
-    title: "Dune: Part Two",
-    director: "Denis Villeneuve",
-    image: "https://image.tmdb.org/t/p/w500/8b8R8Y3g9eR1vCg6v9gR1vCg6v9.jpg"
-  }
-];
+const allShelfItems = computed(() => {
+  const want = mediaUserStore.wantToRead.map((relation) =>
+    normalizeShelfItem(relation, 'want')
+  );
 
-// Lógica reativa para filtrar itens baseada no estado e tipo de mídia
+  const reading = mediaUserStore.reading.map((relation) =>
+    normalizeShelfItem(relation, 'reading')
+  );
+
+  const completed = mediaUserStore.read.map((relation) =>
+    normalizeShelfItem(relation, 'completed')
+  );
+
+  return [...want, ...reading, ...completed];
+});
+
 const shelvedItems = computed(() => {
-  return userShelf.filter(item => {
+  return allShelfItems.value.filter((item) => {
     const matchesStatus = item.status === activeTab.value;
-    const matchesMedia = mediaFilter.value === 'all' || item.type === mediaFilter.value;
+    const matchesMedia =
+      mediaFilter.value === 'all' || item.type === mediaFilter.value;
+
     return matchesStatus && matchesMedia;
   });
 });
+
+const normalizeShelfItem = (relation, status) => {
+  const media = relation.media;
+
+  if (media?.type === 'BOOK') {
+    const details = media.bookDetails;
+
+    return {
+      id: relation.id,
+      mediaId: media.id,
+      type: 'book',
+      status,
+      title: media.title || 'Livro sem título',
+      author: details?.authors?.length
+        ? details.authors.join(', ')
+        : 'Autor desconhecido',
+      image: media.posterPath
+        ? media.posterPath.replace('http://', 'https://')
+        : 'https://placehold.co/240x360/e5e7eb/6b7280?text=Sem+Capa',
+      externalId: details?.googleBooksId,
+    };
+  }
+
+  const details = media?.movieDetails;
+
+  return {
+    id: relation.id,
+    mediaId: media?.id,
+    type: 'movie',
+    status,
+    title: media?.title || 'Filme sem título',
+    director: 'Filme',
+    image: getMovieImage(media?.posterPath),
+    externalId: details?.tmdbId,
+  };
+};
+
+const getMovieImage = (posterPath) => {
+  if (!posterPath) {
+    return 'https://placehold.co/240x360/e5e7eb/6b7280?text=Sem+Capa';
+  }
+
+  if (posterPath.startsWith('/')) {
+    return `https://image.tmdb.org/t/p/w500${posterPath}`;
+  }
+
+  return posterPath.replace('http://', 'https://');
+};
+
+const goToDetails = (item) => {
+  if (!item.externalId) return;
+
+  router.push({
+    name: 'details-item',
+    params: {
+      type: item.type,
+      externalId: item.externalId,
+    },
+  });
+};
+
 </script>
 
 <style scoped>
