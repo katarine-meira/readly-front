@@ -39,6 +39,16 @@ export const useListStore = defineStore('list', {
       }
     },
 
+    async updateList({ listId, data }) {
+      const response = await api.patch(`/lists/${listId}`, data);
+
+      this.lists = this.lists.map((list) =>
+        list.id === listId ? { ...list, ...response.data } : list
+      );
+
+      return response.data;
+    },
+
     async deleteList(listId) {
       this.deleting = true;
 

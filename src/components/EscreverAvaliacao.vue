@@ -4,7 +4,9 @@
       
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-bold text-gray-900">Sua Avaliação</h3>
+          <h3 class="text-lg font-bold text-gray-900">
+            {{ initialReview ? 'Editar Avaliação' : 'Sua Avaliação' }}
+          </h3>
           <p class="text-xs text-gray-400 font-medium">O que você achou desta obra?</p>
         </div>
         <q-btn flat round dense icon="close" class="text-gray-400 hover:text-gray-600" v-close-popup />
@@ -20,7 +22,7 @@
             {{ itemData.title }}
           </h4>
           <p class="text-xs text-gray-400 font-medium truncate mb-2">
-            {{ itemData.type === 'book' ? `por ${itemData.author}` : `dirigido por ${itemData.director}` }}
+            {{ itemData.creator || itemData.type }}
           </p>
           
           <div class="flex flex-wrap gap-1">
@@ -96,7 +98,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -105,6 +107,10 @@ const props = defineProps({
     type: Object,
     required: true,
     default: () => ({ title: '', image: '', tags: [], type: 'book' })
+  },
+  initialReview: {
+    type: Object,
+    default: null
   }
 });
 
@@ -118,6 +124,19 @@ const isOpen = computed({
 const form = ref({
   rating: 0,
   comment: ''
+});
+
+watch(isOpen, (open) => {
+  if (!open) return;
+
+  if (props.initialReview) {
+    form.value = {
+      rating: Number(props.initialReview.rating || 0),
+      comment: props.initialReview.comment === 'Sem comentário.' ? '' : (props.initialReview.comment || '')
+    };
+  } else {
+    form.value = { rating: 0, comment: '' };
+  }
 });
 
 const ratingLabel = computed(() => {

@@ -14,6 +14,11 @@ const routes = [
         component: () => import('../pages/ProfilePage.vue'),
       },
       {
+        path: 'users/:id',
+        name: 'public-profile',
+        component: () => import('../pages/PublicProfilePage.vue'),
+      },
+      {
         path: 'QueroLer',
         name: 'QueroLer',
         component: () => import('../pages/QueroLerPage.vue'),

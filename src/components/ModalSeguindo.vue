@@ -55,15 +55,22 @@
           :key="user.id"
           class="first:pt-0 flex items-center justify-between gap-2"
         >
-          <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-80"
+            @click="goToUserProfile(user.id)"
+          >
             <q-avatar
               size="32px"
-              class="border border-gray-100 shrink-0"
+              color="indigo-1"
+              text-color="indigo-7"
+              class="border border-indigo-100 shrink-0 text-xs font-bold"
             >
               <img
+                v-if="user.avatar"
                 :src="user.avatar"
                 :alt="user.name"
               />
+              <span v-else>{{ (user.name || 'U').charAt(0).toUpperCase() }}</span>
             </q-avatar>
 
             <div class="min-w-0">
@@ -87,6 +94,7 @@
           </div>
 
           <q-btn
+            v-if="user.id !== authStore.user?.id"
             outline
             no-caps
             dense
@@ -135,69 +143,91 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import api from '../services/api';
+import { useAuthStore } from '../stores/auth.store';
+
+const router = useRouter();
+const authStore = useAuthStore();
 
 const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
+  },
+  userId: {
+    type: String,
+    default: ''
   }
 });
 
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue', 'updated']);
 
 const isOpen = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
 });
 
-const seguindo = ref([
-  {
-    id: 1,
-    name: 'Matt Haig',
-    username: 'matthaig',
-    avatar: 'https://cdn.quasar.dev/img/avatar1.jpg',
-    isFollowing: true
-  },
-  {
-    id: 2,
-    name: 'Christopher Nolan',
-    username: 'nolan_cinema',
-    avatar: 'https://cdn.quasar.dev/img/avatar6.jpg',
-    isFollowing: true
-  },
-  {
-    id: 3,
-    name: 'Taylor Jenkins Reid',
-    username: 'taylor_j_reid',
-    avatar: 'https://cdn.quasar.dev/img/avatar5.jpg',
-    isFollowing: true
-  },
-  {
-    id: 4,
-    name: 'Sarah Johnson',
-    username: 'sarah_j',
-    avatar: 'https://cdn.quasar.dev/img/avatar2.jpg',
-    isFollowing: true
-  },
-  {
-    id: 5,
-    name: 'Michael Chen',
-    username: 'mike_chen',
-    avatar: 'https://cdn.quasar.dev/img/avatar4.jpg',
-    isFollowing: true
-  },
-  {
-    id: 6,
-    name: 'Emily Henry',
-    username: 'emily_books',
-    avatar: 'https://cdn.quasar.dev/img/avatar3.jpg',
-    isFollowing: true
-  }
-]);
+const seguindo = ref([]);
 
-const toggleFollow = (user) => {
-  user.isFollowing = !user.isFollowing;
+const goToUserProfile = (targetId) => {
+  isOpen.value = false;
+  if (targetId === authStore.user?.id) {
+    router.push('/profile');
+  } else {
+    router.push(`/users/${targetId}`);
+  }
+};
+
+const loadFollowing = async () => {
+  if (!props.userId) return;
+
+  try {
+    const myId = authStore.user?.id;
+    const [response, myFollowingRes] = await Promise.all([
+      api.get(`/follow/${props.userId}/following`),
+      myId && myId !== props.userId
+        ? api.get(`/follow/${myId}/following`)
+        : Promise.resolve(null),
+    ]);
+
+    const myFollowingIds = myFollowingRes
+      ? new Set(myFollowingRes.data.map((i) => i.following?.id || i.followingId))
+      : null;
+
+    seguindo.value = response.data.map((item) => ({
+      id: item.following.id,
+      name: item.following.name,
+      username: item.following.username || item.following.name.toLowerCase().replace(/\s+/g, '_'),
+      avatar: item.following.avatar || null,
+      isFollowing: myFollowingIds ? myFollowingIds.has(item.following.id) : true,
+    }));
+  } catch {
+    seguindo.value = [];
+  }
+};
+
+watch(isOpen, (open) => {
+  if (open) {
+    loadFollowing();
+  }
+});
+
+const toggleFollow = async (user) => {
+  try {
+    if (user.isFollowing) {
+      await api.delete(`/follow/${user.id}`);
+      user.isFollowing = false;
+    } else {
+      await api.post(`/follow/${user.id}`);
+      user.isFollowing = true;
+    }
+
+    emit('updated');
+  } catch {
+    // mantém UI consistente em caso de erro
+  }
 };
 </script>
 

@@ -1,5 +1,6 @@
 <template>
   <q-page class="animate-fade pb-10">
+    <BackButton />
     <div
       v-if="loading"
       class="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm"
@@ -214,13 +215,17 @@
             class="pt-4 first:pt-0 flex flex-col gap-2"
           >
             <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <q-avatar size="28px" class="border border-gray-100">
-                  <img :src="review.user.avatar" :alt="review.user.name" />
+              <div
+                class="flex items-center gap-2.5 cursor-pointer hover:opacity-80"
+                @click="goToUserProfile(review.userId)"
+              >
+                <q-avatar size="28px" color="indigo-1" text-color="indigo-7" class="border border-indigo-100 text-[11px] font-bold">
+                  <img v-if="review.user.avatar" :src="review.user.avatar" :alt="review.user.name" />
+                  <span v-else>{{ (review.user.name || 'U').charAt(0).toUpperCase() }}</span>
                 </q-avatar>
 
                 <div>
-                  <h1 class="text-xs font-bold text-gray-800 leading-tight">
+                  <h1 class="text-xs font-bold text-gray-800 leading-tight hover:underline m-0">
                     {{ review.user.name }}
                   </h1>
 
@@ -230,14 +235,37 @@
                 </div>
               </div>
 
-              <q-rating
-                :model-value="Number(review.rating)"
-                readonly
-                size="14px"
-                color="amber"
-                icon="star"
-                icon-half="star_half"
-              />
+              <div class="flex items-center gap-2">
+                <q-rating
+                  :model-value="Number(review.rating)"
+                  readonly
+                  size="14px"
+                  color="amber"
+                  icon="star"
+                  icon-half="star_half"
+                />
+
+                <template v-if="review.userId === authStore.user?.id">
+                  <q-btn
+                    flat
+                    dense
+                    round
+                    icon="edit"
+                    size="xs"
+                    class="text-gray-400 hover:text-indigo-600"
+                    @click="openEditReview(review)"
+                  />
+                  <q-btn
+                    flat
+                    dense
+                    round
+                    icon="delete_outline"
+                    size="xs"
+                    class="text-gray-400 hover:text-red-500"
+                    @click="openDeleteReviewConfirm(review.id)"
+                  />
+                </template>
+              </div>
             </div>
 
             <p class="text-xs text-gray-600 leading-relaxed pl-9">
@@ -249,9 +277,10 @@
                 flat
                 dense
                 round
-                icon="thumb_up_off_alt"
+                :icon="review.likedByMe ? 'thumb_up' : 'thumb_up_off_alt'"
                 size="xs"
-                class="hover:text-indigo-600"
+                :class="review.likedByMe ? 'text-indigo-600' : 'hover:text-indigo-600'"
+                @click="toggleReviewLike(review)"
               />
 
               <span>{{ review.likes }} pessoas acharam útil</span>
@@ -263,6 +292,7 @@
       <ModalEscreverAvaliacao
         v-model="showReviewModal"
         :item-data="item"
+        :initial-review="editingReview"
         @save="handleReviewSave"
       />
       <ModalAdicionarLista
@@ -270,6 +300,13 @@
         :media-id="item?.mediaId"
         :media-kind="item?.kind"
         :item-title="item?.title"
+      />
+      <ModalConfirmacao
+        v-model="showDeleteReviewModal"
+        title="Excluir avaliação?"
+        message="Sua avaliação será removida permanentemente."
+        confirm-label="Sim, Excluir"
+        @confirm="confirmReviewDelete"
       />
     </template>
   </q-page>
@@ -280,19 +317,26 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
 import api from '../services/api';
+import { useAuthStore } from '../stores/auth.store';
+import BackButton from '../components/BackButton.vue';
 import ModalEscreverAvaliacao from '../components/EscreverAvaliacao.vue';
 import ModalAdicionarLista from '../components/ModalAdicionarLista.vue';
+import ModalConfirmacao from '../components/ModalConfirmacao.vue';
 
 const route = useRoute();
 const router = useRouter();
 const $q = useQuasar();
+const authStore = useAuthStore();
 
 const loading = ref(false);
 const item = ref(null);
 const reviews = ref([]);
 const myStatuses = ref([]);
 const showReviewModal = ref(false);
+const editingReview = ref(null);
 const showListModal = ref(false);
+const showDeleteReviewModal = ref(false);
+const deletingReviewId = ref(null);
 const statusLoading = ref(null);
 
 const PLACEHOLDER_IMAGE = 'https://placehold.co/240x360/e5e7eb/6b7280?text=Sem+Capa';
@@ -400,7 +444,7 @@ const normalizeBookResponse = (data) => {
     tags: getBookTags(book),
     mainInfo: details?.pageCount ? `${details.pageCount}` : '-',
     year: formatYear(book.releaseDate),
-    synopsis: book.description || 'Sem sinopse disponível.',
+    synopsis: stripHtml(book.description) || 'Sem sinopse disponível.',
   };
 
   reviews.value = normalizeReviews(data.reviews || []);
@@ -429,18 +473,57 @@ const normalizeMovieResponse = (data) => {
   reviews.value = normalizeReviews(data.reviews || []);
 };
 
+const stripHtml = (text) => {
+  if (!text) return '';
+  return text
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
 const normalizeReviews = (backendReviews) => {
   return backendReviews.map((review) => ({
     id: review.id,
+    userId: review.user?.id || review.userId,
     user: {
       name: review.user?.name || 'Usuário',
-      avatar: 'https://cdn.quasar.dev/img/avatar2.jpg',
+      avatar: review.user?.avatar || null,
     },
     date: formatFullDate(review.createdAt),
     rating: Number(review.rating || 0),
     comment: review.content || 'Sem comentário.',
-    likes: 0,
+    likes: review.likes?.length || 0,
+    likedByMe:
+      review.likes?.some((like) => like.userId === authStore.user?.id) || false,
   }));
+};
+
+const goToUserProfile = (userId) => {
+  if (!userId) return;
+  if (userId === authStore.user?.id) {
+    router.push('/profile');
+  } else {
+    router.push(`/users/${userId}`);
+  }
+};
+
+const toggleReviewLike = async (review) => {
+  try {
+    const response = await api.post(`/reviews/${review.id}/like`);
+    review.likedByMe = response.data.liked;
+    review.likes = response.data.likesCount;
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.response?.data?.error || 'Erro ao curtir avaliação',
+    });
+  }
 };
 
 const loadMyStatuses = async () => {
@@ -488,27 +571,46 @@ const addStatus = async (status) => {
   }
 };
 
+const openEditReview = (review) => {
+  editingReview.value = review;
+  showReviewModal.value = true;
+};
+
+watch(showReviewModal, (open) => {
+  if (!open) {
+    editingReview.value = null;
+  }
+});
+
 const handleReviewSave = async (payload) => {
   const rating = Number(payload.rating);
-  const content = payload.content || payload.comment || payload.text;
+  const content = (payload.content ?? payload.comment ?? payload.text ?? '').trim();
 
-  if (!rating || !content) {
+  if (!rating) {
     $q.notify({
       type: 'negative',
-      message: 'Informe a nota e o comentário.',
+      message: 'Informe a nota da avaliação.',
     });
 
     return;
   }
 
   try {
-    await api.post('/reviews', {
-      mediaId: item.value.mediaId,
-      rating,
-      content,
-    });
+    if (editingReview.value) {
+      await api.patch(`/reviews/${editingReview.value.id}`, {
+        rating,
+        content,
+      });
+    } else {
+      await api.post('/reviews', {
+        mediaId: item.value.mediaId,
+        rating,
+        content,
+      });
+    }
 
     showReviewModal.value = false;
+    editingReview.value = null;
 
     $q.notify({
       type: 'positive',
@@ -520,6 +622,33 @@ const handleReviewSave = async (payload) => {
     $q.notify({
       type: 'negative',
       message: error.response?.data?.error || 'Erro ao salvar avaliação',
+    });
+  }
+};
+
+const openDeleteReviewConfirm = (reviewId) => {
+  deletingReviewId.value = reviewId;
+  showDeleteReviewModal.value = true;
+};
+
+const confirmReviewDelete = async () => {
+  if (!deletingReviewId.value) return;
+
+  try {
+    await api.delete(`/reviews/${deletingReviewId.value}`);
+    showDeleteReviewModal.value = false;
+    deletingReviewId.value = null;
+
+    $q.notify({
+      type: 'positive',
+      message: 'Avaliação excluída com sucesso!',
+    });
+
+    await fetchDetails();
+  } catch (error) {
+    $q.notify({
+      type: 'negative',
+      message: error.response?.data?.error || 'Erro ao excluir avaliação',
     });
   }
 };

@@ -1,5 +1,6 @@
 <template>
   <q-page class="animate-fade pb-10">
+    <BackButton />
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="text-xl font-bold text-gray-900 tracking-tight">
@@ -89,24 +90,40 @@
               </p>
             </div>
 
-            <q-btn
-              flat
-              round
-              dense
-              icon="delete_outline"
-              class="w-8 h-8 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50/70 border border-transparent hover:border-red-100 shrink-0 transition-all cursor-pointer"
-              :loading="listStore.deleting && selectedList?.id === list.id"
-              @click="openDeleteModal(list)"
-            >
-              <q-tooltip class="bg-gray-900 text-white text-[10px] rounded-lg">
-                Excluir lista
-              </q-tooltip>
-            </q-btn>
+            <div class="flex items-center gap-1 shrink-0">
+              <q-btn
+                flat
+                round
+                dense
+                icon="edit"
+                class="w-8 h-8 rounded-xl text-gray-400 hover:text-indigo-600 hover:bg-indigo-50/70 border border-transparent hover:border-indigo-100 shrink-0 transition-all cursor-pointer"
+                @click="openEditModal(list)"
+              >
+                <q-tooltip class="bg-gray-900 text-white text-[10px] rounded-lg">
+                  Editar lista
+                </q-tooltip>
+              </q-btn>
+
+              <q-btn
+                flat
+                round
+                dense
+                icon="delete_outline"
+                class="w-8 h-8 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50/70 border border-transparent hover:border-red-100 shrink-0 transition-all cursor-pointer"
+                :loading="listStore.deleting && selectedList?.id === list.id"
+                @click="openDeleteModal(list)"
+              >
+                <q-tooltip class="bg-gray-900 text-white text-[10px] rounded-lg">
+                  Excluir lista
+                </q-tooltip>
+              </q-btn>
+            </div>
           </div>
 
           <div class="flex items-center gap-2">
-            <q-avatar size="20px">
-              <img src="https://cdn.quasar.dev/img/avatar.png" alt="Avatar" />
+            <q-avatar size="20px" color="indigo-1" text-color="indigo-7" class="text-[10px] font-bold">
+              <img v-if="authStore.user?.avatar" :src="authStore.user.avatar" alt="Avatar" />
+              <span v-else>{{ (authStore.user?.name || 'V').charAt(0).toUpperCase() }}</span>
             </q-avatar>
 
             <span class="text-xs text-gray-600">
@@ -137,7 +154,7 @@
               />
             </div>
 
-            <h3 class="text-[11px] font-bold text-gray-900 leading-tight line-clamp-2 min-h-[2rem] mb-0.5">
+            <h3 class="text-[11px] font-bold text-gray-900 leading-snug line-clamp-2 mb-0.5">
               {{ item.media?.title || 'Sem título' }}
             </h3>
 
@@ -198,98 +215,94 @@
 
     <ModalCriarLista
       v-model="showModal"
-      @save="salvarNovaLista"
-    />
-    <ModalCriarLista
-      v-model="showModal"
+      :initial-data="editingList"
       @save="salvarNovaLista"
     />
 
-    <q-dialog v-model="showDeleteModal" persistent backdrop-filter="blur(4px)">
-      <q-card class="w-full max-w-sm bg-white border border-gray-100 rounded-2xl p-6 shadow-2xl flex flex-col">
-        
-        <div class="flex flex-col items-center text-center pb-2">
-          <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center mb-4 shadow-xs">
-            <q-icon name="delete_outline" size="24px" class="text-red-500" />
-          </div>
-
-          <h3 class="text-base font-bold text-gray-900 leading-tight">
-            Excluir esta lista?
-          </h3>
-
-          <p class="text-xs text-gray-400 font-medium mt-2 leading-relaxed max-w-xs">
-            A coleção <span class="text-gray-800 font-bold">"{{ selectedList?.name }}"</span> e todo o seu progresso nela serão removidos permanentemente.
-          </p>
-        </div>
-
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-gray-50">
-          <q-btn
-            flat
-            no-caps
-            label="Cancelar"
-            class="h-9 px-4 text-xs font-semibold text-gray-500 hover:text-gray-700 rounded-xl transition-colors"
-            @click="closeDeleteModal"
-          />
-
-          <q-btn
-            unelevated
-            no-caps
-            color="red-5"
-            label="Sim, Excluir"
-            class="h-9 px-5 text-xs font-bold rounded-xl shadow-xs hover:bg-red-600 transition-colors"
-            :loading="listStore.deleting"
-            @click="deleteSelectedList"
-          />
-        </div>
-
-      </q-card>
-    </q-dialog>
+    <ModalConfirmacao
+      v-model="showDeleteModal"
+      title="Excluir esta lista?"
+      :message="`A coleção &quot;${selectedList?.name || ''}&quot; e todo o seu progresso nela serão removidos permanentemente.`"
+      confirm-label="Sim, Excluir"
+      :loading="listStore.deleting"
+      @confirm="deleteSelectedList"
+    />
   </q-page>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import BackButton from '../components/BackButton.vue';
 import ModalCriarLista from '../components/ModalCriarLista.vue';
+import ModalConfirmacao from '../components/ModalConfirmacao.vue';
+import { useAuthStore } from '../stores/auth.store';
 import { useListStore } from '../stores/list.store';
 
+const route = useRoute();
 const router = useRouter();
 const $q = useQuasar();
+const authStore = useAuthStore();
 const listStore = useListStore();
 
 const showDeleteModal = ref(false);
 const selectedList = ref(null);
+const editingList = ref(null);
 
 const showModal = ref(false);
+
+watch(showModal, (open) => {
+  if (!open) {
+    editingList.value = null;
+  }
+});
+
+const openEditModal = (list) => {
+  editingList.value = list;
+  showModal.value = true;
+};
 
 const PLACEHOLDER_IMAGE = 'https://placehold.co/160x240/e5e7eb/6b7280?text=Sem+Capa';
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p/w500';
 
 onMounted(() => {
   listStore.getMyLists();
+
+  if (route.query.criar === '1') {
+    showModal.value = true;
+  }
 });
 
 const lists = computed(() => listStore.lists);
 
 const salvarNovaLista = async (dadosDaLista) => {
   try {
-    console.log('Enviando lista:', dadosDaLista);
+    if (editingList.value) {
+      await listStore.updateList({
+        listId: editingList.value.id,
+        data: dadosDaLista,
+      });
 
-    await listStore.createList(dadosDaLista);
+      $q.notify({
+        type: 'positive',
+        message: 'Lista atualizada com sucesso!',
+      });
+    } else {
+      await listStore.createList(dadosDaLista);
+
+      $q.notify({
+        type: 'positive',
+        message: 'Lista criada com sucesso!',
+      });
+    }
 
     showModal.value = false;
-
-    $q.notify({
-      type: 'positive',
-      message: 'Lista criada com sucesso!',
-    });
+    editingList.value = null;
   } catch (error) {
-    console.log('Erro ao criar lista:', error.response?.data);
-
     $q.notify({
       type: 'negative',
-      message: error.response?.data?.error || 'Erro ao criar lista.',
+      message: error.response?.data?.error || 'Erro ao salvar lista.',
     });
   }
 };
@@ -409,6 +422,8 @@ const deleteSelectedList = async () => {
 
 .line-clamp-2 {
   display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

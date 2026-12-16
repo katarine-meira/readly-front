@@ -81,7 +81,7 @@ const handleRegister = async () => {
       message: 'Cadastro realizado com sucesso!',
     });
 
-    router.push('/login');
+    router.push('/');
   } catch (error) {
     $q.notify({
       type: 'negative',

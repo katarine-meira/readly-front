@@ -1,25 +1,27 @@
 <template>
   <div class="animate-fade pb-10">
+    <BackButton />
     
     <div class="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm mb-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-        <q-avatar size="80px" class="border border-gray-100 shadow-sm shrink-0">
-          <img :src="userProfile.avatar" alt="Foto de Perfil" />
+        <q-avatar size="80px" color="indigo-1" text-color="indigo-7" class="border border-indigo-100 shadow-sm shrink-0 text-2xl font-bold">
+          <img v-if="userProfile.avatar" :src="userProfile.avatar" alt="Foto de Perfil" />
+          <span v-else>{{ userProfile.name.charAt(0).toUpperCase() }}</span>
         </q-avatar>
 
         <div class="flex-1 min-w-0 space-y-1.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-          <h1 class="text-xl font-bold text-gray-900 leading-tight">{{ userProfile.name }}</h1>
-              <p class="text-xs text-gray-400 font-medium">{{ userProfile.username }}</p>
+              <h1 class="text-xl font-bold text-gray-900 leading-tight m-0">{{ userProfile.name }}</h1>
+              <p class="text-xs text-gray-400 font-medium m-0 mt-0.5">@{{ userProfile.username }}</p>
             </div>
             <q-btn 
               outline 
               no-caps 
-              color="grey-4"
+              color="indigo-7"
               label="Editar Perfil" 
               icon="edit"
-              class="rounded-xl px-4 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              class="rounded-xl px-4 py-1.5 text-xs font-semibold hover:bg-indigo-50"
               @click="showEditModal = true"
             />
           </div>
@@ -30,15 +32,23 @@
 
           <div class="flex items-center justify-center sm:justify-start gap-4 pt-2 text-xs">
             <div class="text-gray-500 cursor-pointer hover:underline" @click="showSeguidoresModal = true">
-              <span class="font-bold text-gray-900">342</span> seguidores
+              <span class="font-bold text-gray-900">{{ stats.followers }}</span> seguidores
             </div>
             <div class="text-gray-500 cursor-pointer hover:underline" @click="showSeguindoModal = true">
-              <span class="font-bold text-gray-900">189</span> seguindo
+              <span class="font-bold text-gray-900">{{ stats.following }}</span> seguindo
             </div>
           </div>
 
-          <ModalSeguidores v-model="showSeguidoresModal" />
-          <ModalSeguindo v-model="showSeguindoModal" />
+          <ModalSeguidores
+            v-model="showSeguidoresModal"
+            :user-id="authStore.user?.id"
+            @updated="loadStats"
+          />
+          <ModalSeguindo
+            v-model="showSeguindoModal"
+            :user-id="authStore.user?.id"
+            @updated="loadStats"
+          />
         </div>
       </div>
     </div>
@@ -52,15 +62,15 @@
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="bg-indigo-50/30 border border-indigo-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Lidos</p>
-            <p class="text-lg font-bold text-indigo-700">12</p>
+            <p class="text-lg font-bold text-indigo-700">{{ stats.booksRead }}</p>
           </div>
           <div class="bg-indigo-50/30 border border-indigo-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Páginas</p>
-            <p class="text-lg font-bold text-indigo-700">3.648</p>
+            <p class="text-lg font-bold text-indigo-700">{{ stats.pagesRead.toLocaleString('pt-BR') }}</p>
           </div>
           <div class="bg-indigo-50/30 border border-indigo-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Resenhas</p>
-            <p class="text-lg font-bold text-indigo-700">8</p>
+            <p class="text-lg font-bold text-indigo-700">{{ stats.bookReviews }}</p>
           </div>
         </div>
       </div>
@@ -73,15 +83,15 @@
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="bg-amber-50/30 border border-amber-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Vistos</p>
-            <p class="text-lg font-bold text-amber-600">24</p>
+            <p class="text-lg font-bold text-amber-600">{{ stats.moviesWatched }}</p>
           </div>
           <div class="bg-amber-50/30 border border-amber-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Horas</p>
-            <p class="text-lg font-bold text-amber-600">52h</p>
+            <p class="text-lg font-bold text-amber-600">{{ stats.movieHours }}h</p>
           </div>
           <div class="bg-amber-50/30 border border-amber-50 rounded-xl p-2.5">
             <p class="text-xs text-gray-400 font-medium mb-0.5">Críticas</p>
-            <p class="text-lg font-bold text-amber-600">14</p>
+            <p class="text-lg font-bold text-amber-600">{{ stats.movieReviews }}</p>
           </div>
         </div>
       </div>
@@ -90,13 +100,14 @@
     <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4 mb-5">
         
-        <div class="flex items-center gap-1.5 bg-gray-50 p-1 rounded-xl w-fit">
+        <div class="flex items-center gap-1 bg-gray-100/80 p-1 rounded-xl w-fit">
           <button 
             v-for="tab in ['want', 'reading', 'completed']" 
             :key="tab"
+            type="button"
             @click="activeTab = tab"
-            class="px-4 py-1.5 rounded-lg text-xs font-bold transition-all"
-            :class="activeTab === tab ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-800'"
+            class="border-0 appearance-none px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+            :class="activeTab === tab ? 'bg-white text-indigo-700 shadow-sm' : 'bg-transparent text-gray-500 hover:text-gray-800'"
           >
             {{ tabLabels[tab] }}
           </button>
@@ -135,7 +146,7 @@
             <img :src="item.image" :alt="item.title" class="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300" />
           </div>
           
-          <h3 class="text-xs font-bold text-gray-900 leading-tight line-clamp-2 min-h-[2rem] mb-0.5">
+          <h3 class="text-xs font-bold text-gray-900 leading-snug line-clamp-2 mb-0.5">
             {{ item.title }}
           </h3>
           <p class="text-[11px] text-gray-400 font-medium truncate">
@@ -149,6 +160,37 @@
         <p class="text-sm font-semibold text-gray-400">Nenhum item nesta prateleira</p>
       </div>
     </div>
+
+    <div class="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm mt-6">
+      <h2 class="text-base font-bold text-gray-900 mb-4">Minhas Avaliações</h2>
+
+      <div v-if="!myReviews.length" class="text-xs text-gray-400 py-4 text-center">
+        Você ainda não publicou nenhuma avaliação.
+      </div>
+
+      <div v-else class="divide-y divide-gray-100 space-y-4">
+        <div
+          v-for="review in myReviews"
+          :key="review.id"
+          class="pt-4 first:pt-0 cursor-pointer hover:bg-gray-50/50 rounded-lg p-2 -m-2 transition-colors"
+          @click="goToReviewMedia(review.media)"
+        >
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-gray-900">
+              {{ review.media?.title || 'Mídia' }}
+            </span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <q-rating :model-value="Number(review.rating)" readonly size="14px" color="amber" />
+              <span class="text-xs font-bold text-amber-600">{{ Number(review.rating).toFixed(1) }}</span>
+            </div>
+          </div>
+          <p class="text-xs text-gray-600 leading-relaxed">
+            {{ review.content || 'Sem comentário.' }}
+          </p>
+        </div>
+      </div>
+    </div>
+
     <ModalEditarPerfil 
       v-model="showEditModal" 
       :profile-data="userProfile" 
@@ -161,9 +203,11 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import api from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useMediaUserStore } from '../stores/media-user.store';
 
+import BackButton from '../components/BackButton.vue';
 import ModalEditarPerfil from '../components/EditarPerfil.vue';
 import ModalSeguidores from '../components/ModalSeguidores.vue';
 import ModalSeguindo from '../components/ModalSeguindo.vue';
@@ -178,6 +222,26 @@ const showSeguidoresModal = ref(false);
 const showSeguindoModal = ref(false);
 const showEditModal = ref(false);
 
+const stats = ref({
+  followers: 0,
+  following: 0,
+  booksRead: 0,
+  pagesRead: 0,
+  bookReviews: 0,
+  moviesWatched: 0,
+  movieHours: 0,
+  movieReviews: 0,
+});
+
+const loadStats = async () => {
+  try {
+    const response = await api.get('/users/me/stats');
+    stats.value = response.data;
+  } catch {
+    // mantém zeros em caso de erro
+  }
+};
+
 const activeTab = ref('reading'); // 'want' | 'reading' | 'completed'
 const mediaFilter = ref('all'); // 'all' | 'book' | 'movie'
 
@@ -191,6 +255,7 @@ onMounted(async () => {
   await authStore.getMe();
 
   await Promise.all([
+    loadStats(),
     mediaUserStore.getWantToReadOrWatch(),
     mediaUserStore.getReadingBooks(),
     mediaUserStore.getCompletedMedia(),
@@ -202,11 +267,28 @@ const userProfile = computed(() => {
 
   return {
     name: user.name || 'Usuário',
-    username: user.username || 'usuário',
+    username: user.username || (user.name || 'usuario').toLowerCase().replace(/\s+/g, '_'),
     bio: user.bio || 'Sem bio adicionada ainda.',
-    avatar: user.avatar || 'https://cdn.quasar.dev/img/avatar2.jpg',
+    avatar: user.avatar || null,
   };
 });
+
+const myReviews = computed(() => authStore.user?.reviews || []);
+
+const goToReviewMedia = (media) => {
+  if (!media) return;
+  const isBook = media.type === 'BOOK';
+  const externalId = isBook ? media.bookDetails?.googleBooksId : media.movieDetails?.tmdbId;
+  if (!externalId) return;
+
+  router.push({
+    name: 'details-item',
+    params: {
+      type: isBook ? 'book' : 'movie',
+      externalId,
+    },
+  });
+};
 
 const atualizarPerfil = async (dadosAtualizados) => {
   try {
@@ -332,7 +414,9 @@ const goToDetails = (item) => {
 
 .line-clamp-2 {
   display: -webkit-box;
-  -webkit-box-orient: vertical;  
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 </style>

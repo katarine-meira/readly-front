@@ -18,6 +18,13 @@ export const useAuthStore = defineStore('auth', {
 
       try {
         const response = await api.post('/users/register', data);
+
+        this.user = response.data.user;
+        this.token = response.data.token;
+
+        localStorage.setItem('user', JSON.stringify(this.user));
+        localStorage.setItem('token', this.token);
+
         return response.data;
       } finally {
         this.loading = false;

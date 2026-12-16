@@ -14,8 +14,9 @@
         
         <div class="flex flex-col items-center justify-center py-2">
           <div class="relative group cursor-pointer">
-            <q-avatar size="72px" class="border border-gray-100 shadow-sm">
-              <img :src="form.avatar" alt="Foto de Perfil" />
+            <q-avatar size="72px" color="indigo-1" text-color="indigo-7" class="border border-indigo-100 shadow-sm text-2xl font-bold">
+              <img v-if="form.avatar" :src="form.avatar" alt="Foto de Perfil" />
+              <span v-else>{{ (form.name || 'U').charAt(0).toUpperCase() }}</span>
             </q-avatar>
             <div class="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
               <q-icon name="photo_camera" size="20px" class="text-white" />

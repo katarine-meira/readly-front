@@ -200,7 +200,8 @@ const getBookGenreLabels = (categories) => {
   if (text.includes('mystery')) genres.push('Mistério');
   if (text.includes('science fiction') || text.includes('sci-fi')) genres.push('Sci-Fi');
   if (text.includes('drama')) genres.push('Drama');
-  if (text.includes('action') || text.includes('adventure')) genres.push('Aventura');
+  if (text.includes('action')) genres.push('Ação');
+  if (text.includes('adventure')) genres.push('Aventura');
   if (text.includes('romance')) genres.push('Romance');
   if (text.includes('thriller')) genres.push('Thriller');
   if (text.includes('horror')) genres.push('Terror');

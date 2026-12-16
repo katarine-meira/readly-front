@@ -1,16 +1,6 @@
 <template>
   <q-page class="animate-fade pb-10">
-    <div class="mb-4">
-      <q-btn
-        flat
-        no-caps
-        dense
-        icon="arrow_back"
-        label="Voltar para Listas"
-        class="text-xs font-semibold text-gray-500 hover:text-gray-800 rounded-lg px-2 py-1 transition-colors"
-        @click="router.push('/MinhasListas')"
-      />
-    </div>
+    <BackButton to="/MinhasListas" label="Voltar para Listas" />
 
     <div
       v-if="listStore.loading"
@@ -77,8 +67,9 @@
 
             <div class="flex items-center flex-wrap gap-x-4 gap-y-2 pt-2 border-t border-gray-50 mt-4">
               <div class="flex items-center gap-2">
-                <q-avatar size="24px" class="border border-gray-100">
-                  <img src="https://cdn.quasar.dev/img/avatar.png" alt="Avatar" />
+                <q-avatar size="24px" color="indigo-1" text-color="indigo-7" class="border border-indigo-100 text-[10px] font-bold">
+                  <img v-if="authStore.user?.avatar" :src="authStore.user.avatar" alt="Avatar" />
+                  <span v-else>{{ (authStore.user?.name || 'V').charAt(0).toUpperCase() }}</span>
                 </q-avatar>
 
                 <span class="text-xs text-gray-500">
@@ -101,25 +92,13 @@
 
           <div class="flex gap-2 shrink-0">
             <q-btn
-              flat
-              round
-              dense
-              icon="share"
-              class="text-gray-500 hover:text-gray-700 bg-gray-50 rounded-xl"
-              size="md"
-            >
-              <q-tooltip class="bg-gray-900 text-white text-xs">
-                Compartilhar Lista
-              </q-tooltip>
-            </q-btn>
-
-            <q-btn
-              flat
-              round
-              dense
-              icon="more_horiz"
-              class="text-gray-500 hover:text-gray-700 bg-gray-50 rounded-xl"
-              size="md"
+              unelevated
+              no-caps
+              color="indigo-7"
+              icon="explore"
+              label="Explorar livros e filmes"
+              class="rounded-xl px-4 text-xs font-semibold"
+              @click="router.push('/explorar')"
             />
           </div>
         </div>
@@ -135,9 +114,19 @@
           Esta lista ainda está vazia
         </p>
 
-        <p class="text-xs text-gray-500 mt-1">
+        <p class="text-xs text-gray-500 mt-1 mb-4">
           Adicione livros ou filmes pela página de detalhes.
         </p>
+
+        <q-btn
+          unelevated
+          no-caps
+          color="indigo-7"
+          icon="explore"
+          label="Explorar livros e filmes"
+          class="rounded-xl px-4 text-xs font-semibold"
+          @click="router.push('/explorar')"
+        />
       </div>
 
       <div
@@ -183,7 +172,7 @@
 
           <div class="p-3.5 flex flex-col flex-1 justify-between">
             <div>
-              <h3 class="font-bold text-gray-900 text-sm leading-tight mb-0.5 line-clamp-2 min-h-[2.5rem]">
+              <h3 class="font-bold text-gray-900 text-sm leading-snug mb-0.5 line-clamp-2">
                 {{ item.media?.title || 'Sem título' }}
               </h3>
 
@@ -230,11 +219,14 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import BackButton from '../components/BackButton.vue';
+import { useAuthStore } from '../stores/auth.store';
 import { useListStore } from '../stores/list.store';
 
 const route = useRoute();
 const router = useRouter();
 const $q = useQuasar();
+const authStore = useAuthStore();
 const listStore = useListStore();
 
 const removingMediaId = ref(null);
@@ -392,6 +384,8 @@ const handleImageError = (event) => {
 
 .line-clamp-2 {
   display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

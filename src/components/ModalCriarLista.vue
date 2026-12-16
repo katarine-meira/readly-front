@@ -4,7 +4,9 @@
       
       <div class="flex items-center justify-between mb-5">
         <div>
-          <h3 class="text-lg font-bold text-gray-900">Criar Nova Lista</h3>
+          <h3 class="text-lg font-bold text-gray-900">
+            {{ initialData ? 'Editar Lista' : 'Criar Nova Lista' }}
+          </h3>
           <p class="text-xs text-gray-400 font-medium">Organize e compartilhe suas leituras</p>
         </div>
         <q-btn flat round dense icon="close" class="text-gray-400 hover:text-gray-600" v-close-popup />
@@ -100,10 +102,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 
 const props = defineProps({
-  modelValue: Boolean
+  modelValue: Boolean,
+  initialData: {
+    type: Object,
+    default: null,
+  },
 });
 
 const emit = defineEmits(['update:modelValue', 'save']);
@@ -119,6 +125,24 @@ const form = ref({
   title: '',
   description: '',
   isPublic: true
+});
+
+watch(isOpen, (open) => {
+  if (!open) return;
+
+  if (props.initialData) {
+    form.value = {
+      title: props.initialData.name || '',
+      description: props.initialData.description || '',
+      isPublic: props.initialData.visibility !== 'PRIVATE',
+    };
+  } else {
+    form.value = {
+      title: '',
+      description: '',
+      isPublic: true,
+    };
+  }
 });
 
 const handleSubmit = () => {

@@ -1,5 +1,6 @@
 <template>
   <q-page class="animate-fade pb-10">
+    <BackButton />
     <div class="mb-4">
       <h1 class="text-xl font-bold text-gray-900 tracking-tight">
         Explorar Conteúdo
@@ -11,37 +12,40 @@
     </div>
 
     <div class="flex items-center gap-2 mb-4">
-      <button
+      <q-btn
+        flat
+        no-caps
         @click="changeMedia('all')"
+        label="Tudo"
         class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border"
         :class="activeMedia === 'all'
           ? 'bg-indigo-600 border-indigo-600 text-white'
           : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
-      >
-        Tudo
-      </button>
+      />
 
-      <button
+      <q-btn
+        flat
+        no-caps
+        icon="auto_stories"
+        label="Livros"
         @click="changeMedia('book')"
-        class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5"
+        class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border"
         :class="activeMedia === 'book'
           ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
           : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
-      >
-        <q-icon name="auto_stories" size="14px" />
-        Livros
-      </button>
+      />
 
-      <button
+      <q-btn
+        flat
+        no-caps
+        icon="movie"
+        label="Filmes"
         @click="changeMedia('movie')"
-        class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-1.5"
+        class="px-4 py-1.5 rounded-xl text-xs font-bold transition-all border"
         :class="activeMedia === 'movie'
           ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
           : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
-      >
-        <q-icon name="movie" size="14px" />
-        Filmes
-      </button>
+      />
     </div>
 
     <div class="flex flex-col sm:flex-row items-center gap-3 mb-6 bg-white p-2 rounded-2xl border border-gray-100 shadow-sm">
@@ -175,7 +179,7 @@
 
         <div class="p-3.5 flex flex-col flex-1 justify-between">
           <div>
-            <h3 class="font-bold text-gray-900 text-sm leading-tight mb-0.5 line-clamp-2 min-h-[2.5rem]">
+            <h3 class="font-bold text-gray-900 text-sm leading-snug mb-0.5 line-clamp-2">
               {{ item.title }}
             </h3>
 
@@ -221,6 +225,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useQuasar } from 'quasar';
+import BackButton from '../components/BackButton.vue';
 import { useExploreStore } from '../stores/explore.store';
 
 const router = useRouter();
@@ -369,6 +374,8 @@ const handleImageError = (event) => {
 
 .line-clamp-2 {
   display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

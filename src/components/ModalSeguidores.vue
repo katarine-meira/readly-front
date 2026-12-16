@@ -55,15 +55,22 @@
           :key="user.id"
           class=" first:pt-0 flex items-center justify-between gap-2"
         >
-          <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="flex items-center gap-2.5 min-w-0 cursor-pointer hover:opacity-80"
+            @click="goToUserProfile(user.id)"
+          >
             <q-avatar
               size="32px"
-              class="border border-gray-100 shrink-0"
+              color="indigo-1"
+              text-color="indigo-7"
+              class="border border-indigo-100 shrink-0 text-xs font-bold"
             >
               <img
+                v-if="user.avatar"
                 :src="user.avatar"
                 :alt="user.name"
               />
+              <span v-else>{{ (user.name || 'U').charAt(0).toUpperCase() }}</span>
             </q-avatar>
 
             <div class="min-w-0">
@@ -87,6 +94,7 @@
           </div>
 
           <q-btn
+            v-if="user.id !== authStore.user?.id"
             outline
             no-caps
             dense
@@ -130,98 +138,90 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import api from '../services/api';
+import { useAuthStore } from '../stores/auth.store';
+
+const router = useRouter();
+const authStore = useAuthStore();
 
 const props = defineProps({
   modelValue: {
     type: Boolean,
     default: false
+  },
+  userId: {
+    type: String,
+    default: ''
   }
 });
 
-const emit = defineEmits(['update:modelValue']);
+const emit = defineEmits(['update:modelValue', 'updated']);
 
 const isOpen = computed({
   get: () => props.modelValue,
   set: (value) => emit('update:modelValue', value)
 });
 
-const alternarSeguidor = (user) => {
-  user.isFollowingBack = !user.isFollowingBack;
+const seguidores = ref([]);
+
+const goToUserProfile = (targetId) => {
+  isOpen.value = false;
+  if (targetId === authStore.user?.id) {
+    router.push('/profile');
+  } else {
+    router.push(`/users/${targetId}`);
+  }
 };
 
-const seguidores = ref([
-  {
-    id: 1,
-    name: 'Sarah Johnson',
-    username: 'sarah_j',
-    avatar: 'https://cdn.quasar.dev/img/avatar2.jpg',
-    isFollowingBack: true
-  },
-  {
-    id: 2,
-    name: 'Michael Chen',
-    username: 'mike_chen',
-    avatar: 'https://cdn.quasar.dev/img/avatar4.jpg',
-    isFollowingBack: false
-  },
-  {
-    id: 3,
-    name: 'Emily Henry',
-    username: 'emily_books',
-    avatar: 'https://cdn.quasar.dev/img/avatar3.jpg',
-    isFollowingBack: true
-  },
-  {
-    id: 4,
-    name: 'Alex Michaelides',
-    username: 'alex_m',
-    avatar: 'https://cdn.quasar.dev/img/avatar1.jpg',
-    isFollowingBack: false
-  },
-  {
-    id: 5,
-    name: 'Sophia Martinez',
-    username: 'sophia_reads',
-    avatar: 'https://cdn.quasar.dev/img/avatar5.jpg',
-    isFollowingBack: true
-  },
-  {
-    id: 6,
-    name: 'Daniel Wilson',
-    username: 'daniel_w',
-    avatar: 'https://cdn.quasar.dev/img/avatar6.jpg',
-    isFollowingBack: false
-  },
-  {
-    id: 7,
-    name: 'Olivia Brown',
-    username: 'olivia_books',
-    avatar: 'https://cdn.quasar.dev/img/avatar1.jpg',
-    isFollowingBack: true
-  },
-  {
-    id: 8,
-    name: 'Lucas Miller',
-    username: 'lucas_m',
-    avatar: 'https://cdn.quasar.dev/img/avatar3.jpg',
-    isFollowingBack: false
-  },
-  {
-    id: 9,
-    name: 'Emma Davis',
-    username: 'emma_reads',
-    avatar: 'https://cdn.quasar.dev/img/avatar4.jpg',
-    isFollowingBack: true
-  },
-  {
-    id: 10,
-    name: 'Noah Anderson',
-    username: 'noah_a',
-    avatar: 'https://cdn.quasar.dev/img/avatar2.jpg',
-    isFollowingBack: false
+const loadFollowers = async () => {
+  if (!props.userId) return;
+
+  try {
+    const myId = authStore.user?.id || props.userId;
+    const [followersRes, followingRes] = await Promise.all([
+      api.get(`/follow/${props.userId}/followers`),
+      api.get(`/follow/${myId}/following`),
+    ]);
+
+    const followingIds = new Set(
+      followingRes.data.map((item) => item.following?.id || item.followingId)
+    );
+
+    seguidores.value = followersRes.data.map((item) => ({
+      id: item.follower.id,
+      name: item.follower.name,
+      username: item.follower.username || item.follower.name.toLowerCase().replace(/\s+/g, '_'),
+      avatar: item.follower.avatar || null,
+      isFollowingBack: followingIds.has(item.follower.id),
+    }));
+  } catch {
+    seguidores.value = [];
   }
-]);
+};
+
+watch(isOpen, (open) => {
+  if (open) {
+    loadFollowers();
+  }
+});
+
+const alternarSeguidor = async (user) => {
+  try {
+    if (user.isFollowingBack) {
+      await api.delete(`/follow/${user.id}`);
+      user.isFollowingBack = false;
+    } else {
+      await api.post(`/follow/${user.id}`);
+      user.isFollowingBack = true;
+    }
+
+    emit('updated');
+  } catch {
+    // mantém UI consistente em caso de erro
+  }
+};
 </script>
 
 <style scoped>

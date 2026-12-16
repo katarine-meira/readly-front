@@ -1,6 +1,7 @@
 <template>
   <q-page class="flex flex-col gap-4">
     <div class="animate-fade">
+      <BackButton />
       <div class="mb-4">
         <h1 class="text-xl font-bold text-gray-900 tracking-tight">
           Lendo
@@ -66,7 +67,7 @@
 
           <div class="p-3.5 flex flex-col flex-1 justify-between">
             <div>
-              <h3 class="font-bold text-gray-900 text-sm leading-tight mb-0.5 line-clamp-2 min-h-[2.5rem]">
+              <h3 class="font-bold text-gray-900 text-sm leading-snug mb-0.5 line-clamp-2">
                 {{ book.title }}
               </h3>
 
@@ -112,6 +113,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import BackButton from '../components/BackButton.vue';
 import { useMediaUserStore } from '../stores/media-user.store';
 
 const router = useRouter();
@@ -128,6 +130,11 @@ const books = computed(() => {
     const media = item.media;
     const details = media?.bookDetails;
 
+    const revs = media?.reviews || [];
+    const avg = revs.length
+      ? (revs.reduce((s, r) => s + r.rating, 0) / revs.length).toFixed(1)
+      : '0.0';
+
     return {
       id: item.id,
       mediaId: media?.id,
@@ -137,8 +144,8 @@ const books = computed(() => {
         ? details.authors.join(', ')
         : 'Autor desconhecido',
       image: media?.posterPath || PLACEHOLDER_IMAGE,
-      rating: '0.0',
-      reviews: '0',
+      rating: avg,
+      reviews: String(revs.length),
       tags: getBookTags(media),
     };
   });
@@ -194,6 +201,8 @@ const handleImageError = (event) => {
 
 .line-clamp-2 {
   display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

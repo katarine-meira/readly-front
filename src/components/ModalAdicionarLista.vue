@@ -48,7 +48,7 @@
           icon="add"
           label="Criar lista"
           class="rounded-xl text-xs font-semibold px-4"
-          @click="goToLists"
+          @click="goToCreateList"
         />
       </div>
 
@@ -91,25 +91,36 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 mt-6 pt-2 border-t border-gray-50">
+      <div class="flex items-center justify-between gap-2 mt-6 pt-2 border-t border-gray-50">
         <q-btn
           flat
           no-caps
-          label="Cancelar"
-          class="text-xs font-semibold text-gray-500 hover:text-gray-700 px-4 py-2 rounded-xl"
-          @click="closeModal"
+          icon="add"
+          label="Criar nova lista"
+          class="text-xs font-semibold text-indigo-600 hover:bg-indigo-50 px-3 py-2 rounded-xl"
+          @click="goToCreateList"
         />
 
-        <q-btn
-          unelevated
-          no-caps
-          color="indigo-7"
-          label="Adicionar"
-          class="text-xs font-semibold rounded-xl px-5 py-2 hover:bg-indigo-8 transition-colors shadow-sm"
-          :disable="!selectedListId || userLists.length === 0"
-          :loading="addingToList"
-          @click="addItemToList"
-        />
+        <div class="flex items-center gap-2">
+          <q-btn
+            flat
+            no-caps
+            label="Cancelar"
+            class="text-xs font-semibold text-gray-500 hover:text-gray-700 px-4 py-2 rounded-xl"
+            @click="closeModal"
+          />
+
+          <q-btn
+            unelevated
+            no-caps
+            color="indigo-7"
+            label="Adicionar"
+            class="text-xs font-semibold rounded-xl px-5 py-2 hover:bg-indigo-8 transition-colors shadow-sm"
+            :disable="!selectedListId || userLists.length === 0"
+            :loading="addingToList"
+            @click="addItemToList"
+          />
+        </div>
       </div>
     </q-card>
   </q-dialog>
@@ -235,14 +246,14 @@ const addItemToList = async () => {
   }
 };
 
+const goToCreateList = () => {
+  closeModal();
+  router.push('/MinhasListas?criar=1');
+};
+
 const closeModal = () => {
   selectedListId.value = null;
   isOpen.value = false;
-};
-
-const goToLists = () => {
-  closeModal();
-  router.push('/MinhasListas');
 };
 </script>
 
