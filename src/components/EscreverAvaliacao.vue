@@ -43,16 +43,13 @@
           <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
             Sua Nota
           </p>
-          <q-rating
+          <StarRating
             v-model="form.rating"
-            size="26px"
-            max="5"
-            color="amber-4"
-            icon="star_border"
-            icon-selected="star"
+            :size="28"
+            class="items-center"
           />
           <span class="text-[11px] font-bold text-indigo-600 mt-1 min-h-[1rem]">
-            {{ ratingLabel }}
+            {{ Number(form.rating || 0).toFixed(2).replace('.', ',') }} — {{ ratingLabel }}
           </span>
         </div>
 
@@ -99,6 +96,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue';
+import StarRating from './StarRating.vue';
 
 const props = defineProps({
   modelValue: Boolean,
@@ -140,14 +138,13 @@ watch(isOpen, (open) => {
 });
 
 const ratingLabel = computed(() => {
-  const labels = {
-    1: 'Odiei',
-    2: 'Não gostei',
-    3: 'Razoável',
-    4: 'Gostei muito',
-    5: 'Excelente, obra-prima!'
-  };
-  return labels[form.value.rating] || 'Selecione uma nota';
+  const val = Number(form.value.rating || 0);
+  if (!val) return 'Selecione uma nota';
+  if (val <= 1.25) return 'Odiei';
+  if (val <= 2.25) return 'Não gostei';
+  if (val <= 3.25) return 'Razoável';
+  if (val <= 4.25) return 'Gostei muito';
+  return 'Excelente, obra-prima!';
 });
 
 const handleSubmit = () => {

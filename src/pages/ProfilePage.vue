@@ -180,8 +180,8 @@
               {{ review.media?.title || 'Mídia' }}
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
-              <q-rating :model-value="Number(review.rating)" readonly size="14px" color="amber" />
-              <span class="text-xs font-bold text-amber-600">{{ Number(review.rating).toFixed(1) }}</span>
+              <StarRating :model-value="Number(review.rating)" readonly :size="14" />
+              <span class="text-xs font-bold text-amber-600">{{ Number(review.rating).toFixed(2).replace(/\.00$/, '.0').replace(/0$/, '') }}</span>
             </div>
           </div>
           <p class="text-xs text-gray-600 leading-relaxed">
@@ -208,6 +208,7 @@ import { useAuthStore } from '../stores/auth.store';
 import { useMediaUserStore } from '../stores/media-user.store';
 
 import BackButton from '../components/BackButton.vue';
+import StarRating from '../components/StarRating.vue';
 import ModalEditarPerfil from '../components/EditarPerfil.vue';
 import ModalSeguidores from '../components/ModalSeguidores.vue';
 import ModalSeguindo from '../components/ModalSeguindo.vue';

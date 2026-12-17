@@ -16,6 +16,7 @@
         no-caps
         label="Explorar Clubes"
         class="w-full bg-white text-purple-700 font-bold rounded-lg text-sm h-10"
+        @click="$router.push('/clubes')"
       />
     </div>
   </aside>

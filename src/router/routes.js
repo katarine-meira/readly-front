@@ -58,6 +58,21 @@ const routes = [
         name: 'details-item',
         component: () => import('../pages/DetalhesItemPage.vue'),
       },
+      {
+        path: 'clubes',
+        name: 'clubs',
+        component: () => import('../pages/ClubesPage.vue'),
+      },
+      {
+        path: 'clubes/convite/:inviteToken',
+        name: 'club-invite',
+        component: () => import('../pages/ClubesPage.vue'),
+      },
+      {
+        path: 'clubes/:clubId',
+        name: 'club-details',
+        component: () => import('../pages/ClubeDetalhePage.vue'),
+      },
 
     ],
   },

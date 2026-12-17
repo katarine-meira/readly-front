@@ -58,13 +58,10 @@
               </p>
 
               <div class="flex items-center gap-2 mb-4">
-                <q-rating
+                <StarRating
                   :model-value="Number(item.rating)"
                   readonly
-                  size="18px"
-                  color="amber"
-                  icon="star"
-                  icon-half="star_half"
+                  :size="18"
                 />
 
                 <span class="text-sm font-bold text-gray-900">
@@ -236,14 +233,14 @@
               </div>
 
               <div class="flex items-center gap-2">
-                <q-rating
+                <StarRating
                   :model-value="Number(review.rating)"
                   readonly
-                  size="14px"
-                  color="amber"
-                  icon="star"
-                  icon-half="star_half"
+                  :size="14"
                 />
+                <span class="text-xs font-bold text-amber-600">
+                  {{ Number(review.rating).toFixed(2).replace(/\.00$/, '.0').replace(/0$/, '') }}
+                </span>
 
                 <template v-if="review.userId === authStore.user?.id">
                   <q-btn
@@ -319,6 +316,7 @@ import { useQuasar } from 'quasar';
 import api from '../services/api';
 import { useAuthStore } from '../stores/auth.store';
 import BackButton from '../components/BackButton.vue';
+import StarRating from '../components/StarRating.vue';
 import ModalEscreverAvaliacao from '../components/EscreverAvaliacao.vue';
 import ModalAdicionarLista from '../components/ModalAdicionarLista.vue';
 import ModalConfirmacao from '../components/ModalConfirmacao.vue';

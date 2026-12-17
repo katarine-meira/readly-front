@@ -130,11 +130,10 @@
               />
 
               <div class="flex flex-col justify-center min-w-0">
-                <q-rating
+                <StarRating
                   v-if="activity.type === 'REVIEW'"
-                  :model-value="activity.review?.rating || 0"
-                  size="14px"
-                  color="amber"
+                  :model-value="Number(activity.review?.rating || 0)"
+                  :size="14"
                   readonly
                   class="mb-1.5"
                 />
@@ -166,6 +165,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import StarRating from '../components/StarRating.vue';
 import { useFeedStore } from '../stores/feed.store';
 
 const router = useRouter();

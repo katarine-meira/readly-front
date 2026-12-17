@@ -11,6 +11,15 @@ html {
   min-height: auto !important;
 }
 
+.main-layout .q-field--outlined .q-field__control {
+  border-radius: 12px !important;
+  background-color: #f9fafb !important;
+}
+
+.main-layout .q-field--outlined .q-field__control::before {
+  border-color: #f3f4f6 !important;
+}
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.18s ease;

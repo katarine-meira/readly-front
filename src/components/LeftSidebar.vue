@@ -55,6 +55,16 @@
           :class="shelfClass('/MinhasListas')"
           @click="router.push('/MinhasListas')"
         />
+
+        <q-btn
+          flat
+          no-caps
+          align="left"
+          icon="groups"
+          label="Clubes"
+          :class="shelfClass('/clubes')"
+          @click="router.push('/clubes')"
+        />
       </nav>
     </div>
 

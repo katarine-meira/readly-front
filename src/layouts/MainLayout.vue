@@ -120,6 +120,18 @@
 
           <q-btn
             flat
+            no-caps
+            :class="navBtnClass(route.path.startsWith('/clubes'))"
+            @click="router.push('/clubes')"
+          >
+            <div class="flex items-center gap-1.5">
+              <q-icon name="groups" size="18px" />
+              <span>Clubes</span>
+            </div>
+          </q-btn>
+
+          <q-btn
+            flat
             round
             dense
             size="13px"
@@ -395,7 +407,11 @@
 
           <!-- Feed ocupa 100% no mobile -->
           <main class="w-full col-span-12 md:col-span-6 min-w-0 order-2 md:order-2">
-            <router-view />
+            <router-view v-slot="{ Component }">
+              <Transition name="fade" mode="out-in">
+                <component :is="Component" />
+              </Transition>
+            </router-view>
           </main>
 
           <!-- Sidebar direita só desktop/tablet maior -->
@@ -467,6 +483,11 @@ const handleNotificationClick = async (notification) => {
     } catch {
       // silencia em caso de erro
     }
+  }
+
+  if (notification.type === 'CLUB_ADD') {
+    router.push('/clubes');
+    return;
   }
 
   if (notification.actor?.id) {
